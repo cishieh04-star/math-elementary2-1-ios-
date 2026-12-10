@@ -2084,12 +2084,13 @@ function stdFig(a,b,op,k,still){const M=twStd(a,b,op),N=M.N,cw=N>5?58:N>4?66:78,
   Object.entries(res).forEach(([i,t])=>{i=+i;s+=`<text ${nw.res[i]?D(late):''} x="${X(i)}" y="${yR}" font-size="34" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="${k>M.L||still?'#2b8a3e':'#1864ab'}">${t}</text>`});
   return `<svg viewBox="0 0 ${W} ${H}" class="ag" style="width:100%;height:100%">${s}</svg>`}
 /* 往上數數線 */
-function upFig(stops,k){const n=stops.length,W=640,H=230,y=170,xs=n===4?[60,190,330,580]:stops.map((v,i)=>60+i*(530/(n-1)));let s=PS_CSS;
+function upCaps(st){return st.slice(1).map((y,i)=>{const x=st[i];if(y%10===0&&x%10)return '湊整十';if(y%100===0&&x%100)return '湊整百';if(y%1000===0&&x%1000)return '湊整千';return i===st.length-2?'直接到終點':''})}
+function upFig(stops,k){const caps=upCaps(stops);const n=stops.length,W=640,H=230,y=170,xs=n===4?[60,190,330,580]:stops.map((v,i)=>60+i*(530/(n-1)));let s=PS_CSS;
   s+=`<line x1="30" y1="${y}" x2="${W-20}" y2="${y}" stroke="#343a40" stroke-width="3"/><path d="M${W-20} ${y-8}L${W-6} ${y}L${W-20} ${y+8}Z" fill="#343a40"/>`;
   stops.forEach((v,i)=>{if(i>k)return;const nw=i===k&&k>0;s+=`<g ${nw?'class="psn" style="animation-delay:1.5s"':''}><line x1="${xs[i]}" y1="${y-10}" x2="${xs[i]}" y2="${y+10}" stroke="#343a40" stroke-width="3"/><text x="${xs[i]}" y="${y+34}" font-size="${String(v).length>4?22:26}" font-weight="900" text-anchor="middle" fill="${i===0?'#1864ab':i===n-1?'#e03131':'#212529'}">${v}</text></g>`});
   for(let i=1;i<=k;i++){const x1=xs[i-1],x2=xs[i],mx=(x1+x2)/2,top=y-60-(x2-x1)*.12,nw=i===k,d=stops[i]-stops[i-1],bw=String(d).length*14+34;
     s+=`<path ${nw?'class="psl" pathLength="1"':''} d="M${x1} ${y-6} Q${mx} ${top-30} ${x2-4} ${y-8}" fill="none" stroke="#e8590c" stroke-width="4"/>`;
-    s+=`<g ${nw?'class="psn" style="animation-delay:1.3s"':''}><rect x="${mx-bw/2}" y="${top-38}" width="${bw}" height="34" rx="10" fill="#fff4e6" stroke="#e8590c" stroke-width="2"/><text x="${mx}" y="${top-20}" font-size="22" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#d9480f">＋${d}</text></g>`}
+    s+=`<g ${nw?'class="psn" style="animation-delay:1.3s"':''}><rect x="${mx-bw/2}" y="${top-38}" width="${bw}" height="34" rx="10" fill="#fff4e6" stroke="#e8590c" stroke-width="2"/><text x="${mx}" y="${top-20}" font-size="22" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="#d9480f">＋${d}</text>${caps[i-1]?`<text x="${mx}" y="${top+12}" font-size="17" font-weight="900" text-anchor="middle" fill="#868e96">${caps[i-1]}</text>`:''}</g>`}
   return `<svg viewBox="0 0 ${W} ${H}" class="ag" style="width:100%;height:100%">${s}</svg>`}
 /* 算式卡（湊整數等）：lines 一行一行慢慢出現 */
 function eqCard(lines,k,still){let s=PS_CSS;const H=60+lines.length*58;lines.forEach((l,i)=>{if(i>=k)return;const nw=!still&&i===k-1;s+=`<text ${nw?'class="psn" style="animation-delay:.3s"':''} x="320" y="${50+i*58}" font-size="34" font-weight="900" text-anchor="middle" dominant-baseline="central" fill="${i===lines.length-1?'#2b8a3e':'#212529'}">${l}</text>`});
@@ -2104,8 +2105,16 @@ function psItems(S,a,b){const P=twParts(a,b),N=twN(a,b),H=twHead(N),it=[twSt(S,'
     it.push(twSt(S,t,psFig(a,b,i+1),`${nm}：${pa&&pb?pa+'＋'+pb+'＝'+(pa+pb):(pa||pb)}`,2800))});
   const vs=P.map(([c,pa,pb])=>pa+pb);
   it.push(twSt(S,`最後全部合起來：${vs.join('加')}，等於${a+b}。`,psFig(a,b,P.length+1),`${vs.join('＋')}＝<b>${a+b}</b>`,3800));return it}
-function upItems(S,stops){const a=stops[stops.length-1],b=stops[0],ds=stops.slice(1).map((v,i)=>v-stops[i]),it=[twSt(S,`從${b}開始，一跳一跳數到${a}，看看一共跳了多少。`,upFig(stops,0),`從${b}數到${a}`)];
-  ds.forEach((d,i)=>it.push(twSt(S,`${stops[i]}加${d}，是${stops[i+1]}。`,upFig(stops,i+1),`${stops[i]}＋${d}＝${stops[i+1]}`,3000)));
+function upItems(S,stops){const a=stops[stops.length-1],b=stops[0],ds=stops.slice(1).map((v,i)=>v-stops[i]),caps=upCaps(stops),hasH=caps.includes('湊整百'),hasK=caps.includes('湊整千');
+  const it=[twSt(S,`往上數有一個規則：先湊到整十${hasH?'，再湊到整百':''}${hasK?'、整千':''}，最後直接跳到終點。每一跳，都跳到好算的數。`,upFig(stops,0),`先湊整十${hasH?'，再湊整百':''}${hasK?'、整千':''}，最後跳到終點`,2400),
+    twSt(S,`從${b}開始，一跳一跳數到${a}，看看一共跳了多少。`,upFig(stops,0),`從${b}數到${a}`)];
+  ds.forEach((d,i)=>{const x=stops[i],y=stops[i+1],c=caps[i];let t;
+    if(c==='湊整十')t=`${x}的個位是${x%10}，${x%10}再加${d}就是10，所以${x}加${d}，湊成整十的${y}。`;
+    else if(c==='湊整百')t=`${x}的十位是${Math.floor(x/10)%10}，再加${d/10}個十，就湊成整百的${y}。所以${x}加${d}，是${y}。`;
+    else if(c==='湊整千')t=`${x}的百位是${Math.floor(x/100)%10}，再加${d/100}個百，就湊成整千的${y}。所以${x}加${d}，是${y}。`;
+    else if(c==='直接到終點')t=`${x}已經是好算的數了，從${x}到${y}，直接加${d}，就到${y}。`;
+    else t=`${x}再加${d}，是${y}。`;
+    it.push(twSt(S,t,upFig(stops,i+1),`${x}＋${d}＝${y}`,3200))});
   it.push({t:`把跳的加起來：${ds.join('加')}，等於${a-b}。`,gap:1800,on:(r,eq)=>eq(`${ds.join('＋')}＝<b>${a-b}</b>`)});return it}
 function stdItems(S,a,b,op){const M=twStd(a,b,op),H=twHead(M.N),U=TW_UNIT.slice(6-M.N),it=[];let said=0;
   M.steps.forEach((ev,ix)=>{const c=ev.c,nm=H[c],w=ix===0?'先算':ix===M.L-1&&M.L>2?'最後算':'再算';let t,e;
@@ -2135,7 +2144,7 @@ function twoItems(S,a,b,op,us,o={}){const ans=op==='+'?a+b:a-b,it=[];
 
 /* 往上數的停靠點：先湊到整十、整百、整千，再往上 */
 function upStops(b,a){const s=[b];let x=b;for(const u of [10,100,1000]){const c=Math.ceil(x/u)*u;if(c>x&&c<=a){s.push(c);x=c}}
-  for(const u of [1000,100,10]){const f=Math.floor(a/u)*u;if(f>x){s.push(f);x=f}}if(a>x)s.push(a);return s}
+  if(a>x)s.push(a);return s}
 /* 課本的直式講完以後，再介紹美國小學的方法 */
 function usAfter(S,a,b,op,o={}){const ans=op==='+'?a+b:a-b,us=o.us||(op==='+'?{kind:'ps',name:'拆開加'}:{kind:'up',name:'往上數',stops:upStops(b,a)}),nm=us.name,it=[];
   const usFig=us.kind==='ps'?psFig(a,b,twParts(a,b).length+1):us.kind==='up'?upFig(us.stops,us.stops.length-1):eqCard(us.lines,us.lines.length,1);
@@ -2148,7 +2157,7 @@ function usAfter(S,a,b,op,o={}){const ans=op==='+'?a+b:a-b,us=o.us||(op==='+'?{k
   return it}
 
 const TWS={stage:h=>{lq('.les-stage').innerHTML=(LES.prob?`<div class="lprob">${LES.prob}</div>`:'')+h}};
-const LVt=(name,a,b,op,prob,o={})=>{const tv=teachVert(a,b,op,o);return LS(name,tv.fig,()=>[...(o.pre||[]),...tv.items(),...(o.noUS?[]:usAfter(TWS,a,b,op)),...(o.post||[])],prob)};
+const LVt=(name,a,b,op,prob,o={})=>{const tv=teachVert(a,b,op,o);return LS(name,tv.fig,()=>[...(o.pre||[]),...tv.items(),...(o.us?usAfter(TWS,a,b,op,{more:'後面的題目，你也可以用自己喜歡的方法算算看。'}):[]),...(o.post||[])],prob)};
 const LTh=(name,a,b,op,ans,post)=>LS('想一想：'+a+OC(op)+b,qFig(a,b,op),()=>[...think(`${a}${OC(op)}${b}等於多少？先自己在心裡算一算。`,ans,null,(r,eq)=>{vDraw(r,finalSt(a,b,op));eq(`${a}${OC(op)}${b}＝${calc(a,b,op)}`)}),...(post||[])]);
 const LW=(name,Tp,a,b)=>{const W=mkW(Tp,a,b),tw=teachWord(W);return LS(name,tw.fig,tw.items,W.stem)};
 const LE=(name,k,a,b)=>{const et=errTeach(k,a,b);return LS(name,et.fig,et.items)};
@@ -2169,7 +2178,7 @@ const LESSON=[
   LTh('73＋12',73,12,'+','個位3＋2＝5，十位7＋1＝8，所以是85。')]},
  {k:'c3',name:'加法直式（進位）',steps:[
   LVt('7＋25',7,25,'+','承恩昨天看了7頁書，今天看了25頁，兩天共看了幾頁？'),
-  LVt('45＋28',45,28,'+','芯語買了一盒45元的鉛筆，和一個28元的筆筒，共花了多少元？',{post:[keyLine('carry')]}),
+  LVt('45＋28',45,28,'+','芯語買了一盒45元的鉛筆，和一個28元的筆筒，共花了多少元？',{us:1,post:[keyLine('carry')]}),
   LVt('84＋52',84,52,'+','柏宇有84元，姐姐有52元，兩個人共有多少元？'),
   LTh('39＋46',39,46,'+','個位9＋6＝15，個位寫5，向十位進1；十位1＋3＋4＝8，所以是85。')]},
  {k:'c4',name:'減法直式（不退位）',steps:[
@@ -2178,7 +2187,7 @@ const LESSON=[
   LTh('98－61',98,61,'-','個位8－1＝7，十位9－6＝3，所以是37。')]},
  {k:'c5',name:'減法直式（退位）',steps:[
   LVt('30－6',30,6,'-','動物園有30隻斑馬，其中有6隻公斑馬，其他的都是母斑馬，母斑馬有幾隻？',{post:[keyLine('borrow')]}),
-  LVt('42－17',42,17,'-','紀念品店有42張貓熊貼紙，和17張河馬貼紙，貓熊貼紙比河馬貼紙多幾張？',{check:true,post:[keyLine('check')]}),
+  LVt('42－17',42,17,'-','紀念品店有42張貓熊貼紙，和17張河馬貼紙，貓熊貼紙比河馬貼紙多幾張？',{us:1,check:true,post:[keyLine('check')]}),
   LVt('70－41',70,41,'-'),
   LTh('52－37',52,37,'-','個位2不夠減7，借1個十：10－7＝3，3＋2＝5；十位4－3＝1，所以是15。')]},
  {k:'c6',name:'加加減減',steps:[
