@@ -2181,7 +2181,7 @@ const playP=(S,P,pre,cb)=>{S.stage(P.fig());lsRun(S,(pre||[]).concat(P.lines),cb
 Object.assign(LSTEP,{
 a1:{q:true,f:S=>{
   S.stage(bmSVG({rows:[{name:'紅球',segs:[{v:23,lab:'23顆'}]},{name:'藍球',hide:true,segs:[{v:15,lab:'15顆',col:'#ffa8a8'}]},{name:'合起來',hide:true,segs:[{v:23,lab:'23'},{v:15,lab:'15',col:'#ffa8a8'}],tot:{lab:'？',hide:true}}]}));
-  lsRun(S,['數字比較大的時候，我們不畫一顆一顆的球，改畫一條長長的「線段圖」。這是美國小朋友也在用的方法。',
+  lsRun(S,['數字比較大的時候，我們不畫一顆一顆的球，改畫一條長長的「線段圖」。這樣比較清楚。',
     {t:'紅球有23顆，畫一條長條。',on:r=>bmHL(r,0,0)},
     {t:'藍球有15顆，比較少，長條比較短。',gap:600,on:r=>bmRow(r,1)},
     {t:'把兩條接在一起，就是合起來。合起來用加法：23加15，等於38。',gap:700,on:(r,eq)=>{bmRow(r,2);bmTot(r,2,'38顆');eq('23 ＋ 15 ＝ <b>38</b>')}},
@@ -2927,6 +2927,23 @@ if(GEN==='C'&&typeof txtHtml==='function'&&typeof fracHTML==='function'){
 })();
 </script>
 
+<style id="probTop">
+/* 題目框不蓋住圖：題目在上，圖在下 */
+.les .les-stage:has(>.lprob){flex-direction:column;justify-content:flex-start;align-items:stretch;padding:2% 3%;gap:2%}
+.les .les-stage>.lprob{position:relative!important;top:auto!important;left:auto!important;right:auto!important;flex:none;font-size:calc(var(--u)*.95)}
+.les .les-stage:has(>.lprob)>svg,.les .les-stage:has(>.lprob)>.stk2,.les .les-stage:has(>.lprob)>div:not(.lprob){position:relative!important;top:auto!important;left:auto!important;width:100%!important;height:auto!important;flex:1 1 0!important;min-height:0!important;transform:none!important}
+.les .les-stage:has(>.lprob)>.swap svg{max-height:100%}
+</style>
+<style id="lesWide">
+/* 2026-12：電腦寬螢幕時，算式移到右邊，讓左邊的圖有空間放大 */
+@media (min-aspect-ratio:13/10){
+ .les>.les-stage{grid-row:2/5!important}
+ .les>.les-eq{grid-column:2!important;grid-row:3!important;align-self:center;max-height:calc(var(--u)*10)!important}
+}
+@media (max-aspect-ratio:13/10){.les-eq.eqlog{max-height:calc(var(--u)*4.6)!important}}
+/* 算式記錄：最上面被捲掉一半的那行淡出，不會只露出半個數字 */
+.les-eq.eqlog{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 1.4em);mask-image:linear-gradient(to bottom,transparent 0,#000 1.4em)}
+</style>
 <!-- ===== 2026-12 名師教室：Google 錄好的語音（audio-math）＋首頁名師教室大按鈕 ===== -->
 <style id="gvMathCss">
 #home .mstBig{display:flex;justify-content:center;margin:calc(var(--u,10px)*.35) auto calc(var(--u,10px)*.15);width:100%;flex:0 0 auto}
